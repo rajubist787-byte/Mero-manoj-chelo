@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>50 Box Ads - Refresh at #1 Before Going Down</title>
+  <title>50 Box Ads - 10s Start Delay, 20s Pause & Refresh at #50 & #1</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -126,6 +126,7 @@
 
   <script>
     const totalBoxes = 50;
+    const initialStartSec = 10;   // Run पछि scroll सुरु हुनुअघिको समय (10 सेकेन्ड)
     const stepDelayMs = 1200;     // हरेक बक्सबीचको समय (1.2s)
     const edgePauseSec = 20;      // #50 र #1 मा रोकिने समय (20 सेकेन्ड)
 
@@ -134,7 +135,7 @@
     const statusBar = document.getElementById('statusBar');
 
     let isRunning = false;
-    let isPausedAtEdge = false;
+    let isPaused = false;
     let currentBox = 1;
     let goingDown = true; // true = 1 -> 50, false = 50 -> 1
     let refreshCount = 0;
@@ -198,14 +199,13 @@
       countdownTimer = null;
     }
 
-    function pauseAtEdge(nextDirectionIsDown, nextBoxNum, refreshBeforeMoving) {
-      isPausedAtEdge = true;
+    function startCountdown(seconds, messagePrefix, onComplete) {
+      isPaused = true;
       clearTimers();
-
       highlightBox(currentBox, true);
-      let remaining = edgePauseSec;
-      const nextDirLabel = nextDirectionIsDown ? '1 → 50' : '50 → 1';
-      updateStatus('<span style="color:#fbbf24;"><b>' + remaining + 's</b> रोकिएको (' + nextDirLabel + ' जाने)</span>');
+
+      let remaining = seconds;
+      updateStatus('<span style="color:#fbbf24;"><b>' + remaining + 's</b> ' + messagePrefix + '</span>');
 
       countdownTimer = setInterval(() => {
         if (!isRunning) {
@@ -214,39 +214,41 @@
         }
         remaining--;
         if (remaining > 0) {
-          updateStatus('<span style="color:#fbbf24;"><b>' + remaining + 's</b> रोकिएको (' + nextDirLabel + ' जाने)</span>');
+          updateStatus('<span style="color:#fbbf24;"><b>' + remaining + 's</b> ' + messagePrefix + '</span>');
         } else {
           clearInterval(countdownTimer);
           countdownTimer = null;
-          isPausedAtEdge = false;
-
-          // 50 देखि 1 पुगेर तल (1 -> 50) जानुअघि Ads refresh गर्ने
-          if (refreshBeforeMoving) {
-            refreshAllAds();
-          }
-
-          goingDown = nextDirectionIsDown;
-          currentBox = nextBoxNum;
-          runStep();
+          isPaused = false;
+          onComplete();
         }
       }, 1000);
     }
 
     function runStep() {
-      if (!isRunning || isPausedAtEdge) return;
+      if (!isRunning || isPaused) return;
 
       highlightBox(currentBox, false);
       updateStatus();
 
-      // #50 मा पुगेपछि 20 सेकेन्ड रोकिने र 50 -> 1 फर्किने
+      // #50 मा पुगेपछि 20 सेकेन्ड रोकिने, Ads refresh गर्ने र 50 -> 1 फर्किने
       if (goingDown && currentBox === totalBoxes) {
-        pauseAtEdge(false, totalBoxes - 1, false);
+        refreshAllAds();
+        startCountdown(edgePauseSec, 'रोकिएको & Refreshed (50 → 1 फर्किने)', () => {
+          goingDown = false;
+          currentBox = totalBoxes - 1;
+          runStep();
+        });
         return;
       }
 
-      // 50 देखि #1 मा पुगेपछि 20 सेकेन्ड रोकिने, Ads refresh गर्ने र 1 -> 50 तल जाने
+      // 50 बाट #1 मा पुगेपछि 20 सेकेन्ड रोकिने, Ads refresh गर्ने र फेरि 1 -> 50 जाने
       if (!goingDown && currentBox === 1) {
-        pauseAtEdge(true, 2, true);
+        refreshAllAds();
+        startCountdown(edgePauseSec, 'रोकिएको & Refreshed (1 → 50 जाने)', () => {
+          goingDown = true;
+          currentBox = 2;
+          runStep();
+        });
         return;
       }
 
@@ -268,18 +270,23 @@
 
       stopSystem();
       isRunning = true;
-      isPausedAtEdge = false;
+      isPaused = false;
       currentBox = 1;
       goingDown = true;
       refreshCount = 0;
 
+      // सुरुमा Ads लोड गर्ने र 10 सेकेन्ड पछि scroll/movement सुरु गर्ने
       refreshAllAds();
-      runStep();
+      highlightBox(1, true);
+      startCountdown(initialStartSec, 'पछि Scroll सुरु हुने (1 → 50)', () => {
+        currentBox = 2;
+        runStep();
+      });
     }
 
     function stopSystem() {
       isRunning = false;
-      isPausedAtEdge = false;
+      isPaused = false;
       clearTimers();
       document.querySelectorAll('.slot.active, .slot.paused').forEach(el => {
         el.classList.remove('active', 'paused');
