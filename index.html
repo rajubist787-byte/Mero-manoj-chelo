@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>50 Box Ads - 20s Pause at #50 & #1</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 15px;
+      background-color: #111111;
+      color: #ffffff;
+      font-family: sans-serif;
+      min-height: 100vh;
+    }
+    .panel {
+      max-width: 1150px;
+      margin: 0 auto 20px auto;
+      background: #1c1c1c;
+      padding: 15px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      position: sticky;
+      top: 10px;
+      z-index: 100;
+    }
+    textarea {
+      width: 100%;
+      height: 85px;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #444;
+      background: #090909;
+      color: #00ff88;
+      font-family: monospace;
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      color: #fff;
+    }
+    .btn-run { background: #16a34a; }
+    .btn-stop { background: #dc2626; }
+    .btn-clear { background: #444; }
+    .status {
+      font-size: 13px;
+      color: #ddd;
+      margin-left: auto;
+      background: #111;
+      padding: 8px 12px;
+      border-radius: 6px;
+      border: 1px solid #333;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 12px;
+      max-width: 1500px;
+      margin: 0 auto;
+    }
+    .slot {
+      background: #1a1a1a;
+      border: 1px solid #353535;
+      border-radius: 8px;
+      min-height: 115px;
+      padding: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      scroll-margin-top: 190px;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .slot.active {
+      border-color: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.3);
+    }
+    .slot.paused {
+      border-color: #f59e0b;
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.45);
+    }
+    .num {
+      position: absolute;
+      top: 5px;
+      left: 8px;
+      font-size: 11px;
+      color: #aaa;
+      z-index: 2;
+    }
+    .label {
+      color: #777;
+      font-size: 13px;
+    }
+    iframe {
+      width: 100%;
+      height: 95px;
+      border: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="panel">
+    <textarea id="codeBox" placeholder="यहाँ Banner Ads Code (<script>...</script>) Paste गर्नुहोस्..."></textarea>
+    <div class="controls">
+      <button class="btn-run" onclick="startSystem()">Run</button>
+      <button class="btn-stop" onclick="stopSystem()">Stop</button>
+      <button class="btn-clear" onclick="clearSystem()">Clear</button>
+      <div class="status" id="statusBar">Box: #1 | Mode: 1 → 50 | Refresh: 0</div>
+    </div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <script>
+    const totalBoxes = 50;
+    const stepDelayMs = 1200;     // हरेक बक्सबीचको समय (1.2s)
+    const edgePauseSec = 20;      // #50 र #1 मा रोकिने समय (20 सेकेन्ड)
+
+    const grid = document.getElementById('grid');
+    const codeBox = document.getElementById('codeBox');
+    const statusBar = document.getElementById('statusBar');
+
+    let isRunning = false;
+    let isPausedAtEdge = false;
+    let currentBox = 1;
+    let goingDown = true; // true = 1 -> 50, false = 50 -> 1
+    let refreshCount = 0;
+    let loopTimer = null;
+    let countdownTimer = null;
+
+    function buildBoxes() {
+      grid.innerHTML = '';
+      for (let i = 1; i <= totalBoxes; i++) {
+        const div = document.createElement('div');
+        div.className = 'slot';
+        div.id = 'box-' + i;
+        div.innerHTML = '<span class="num">#' + i + '</span><span class="label">Box ' + i + '</span>';
+        grid.appendChild(div);
+      }
+    }
+
+    function refreshAllAds() {
+      const rawCode = codeBox.value.trim();
+      if (!rawCode) return;
+
+      refreshCount++;
+      const cacheTag = '<!-- refresh-' + refreshCount + '-' + Date.now() + ' -->';
+      const htmlDoc =
+        '<!DOCTYPE html><html><body style="margin:0;display:flex;justify-content:center;align-items:center;background:transparent;">' +
+        cacheTag + rawCode +
+        '</body></html>';
+
+      for (let i = 1; i <= totalBoxes; i++) {
+        const box = document.getElementById('box-' + i);
+        box.innerHTML = '<span class="num">#' + i + '</span>';
+        const iframe = document.createElement('iframe');
+        iframe.srcdoc = htmlDoc;
+        box.appendChild(iframe);
+      }
+    }
+
+    function updateStatus(extraText = '') {
+      const modeText = goingDown ? '1 → 50' : '50 → 1';
+      statusBar.innerHTML =
+        'Box: <b>#' + currentBox + '</b> | Mode: <b>' + modeText + '</b> | Refresh: <b>' + refreshCount + '</b>' +
+        (extraText ? ' | ' + extraText : '');
+    }
+
+    function highlightBox(num, paused = false) {
+      document.querySelectorAll('.slot.active, .slot.paused').forEach(el => {
+        el.classList.remove('active', 'paused');
+      });
+      const el = document.getElementById('box-' + num);
+      if (el) {
+        el.classList.add('active');
+        if (paused) el.classList.add('paused');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function clearTimers() {
+      clearTimeout(loopTimer);
+      clearInterval(countdownTimer);
+      loopTimer = null;
+      countdownTimer = null;
+    }
+
+    function pauseAtEdge(nextDirectionIsDown, nextBoxNum, shouldRefreshAds) {
+      isPausedAtEdge = true;
+      clearTimers();
+
+      if (shouldRefreshAds) {
+        refreshAllAds();
+      }
+
+      highlightBox(currentBox, true);
+      let remaining = edgePauseSec;
+      const nextDirLabel = nextDirectionIsDown ? '1 → 50' : '50 → 1';
+      updateStatus('<span style="color:#fbbf24;"><b>' + remaining + 's</b> रोकिएको (' + nextDirLabel + ' जाने)</span>');
+
+      countdownTimer = setInterval(() => {
+        if (!isRunning) {
+          clearTimers();
+          return;
+        }
+        remaining--;
+        if (remaining > 0) {
+          updateStatus('<span style="color:#fbbf24;"><b>' + remaining + 's</b> रोकिएको (' + nextDirLabel + ' जाने)</span>');
+        } else {
+          clearInterval(countdownTimer);
+          countdownTimer = null;
+          isPausedAtEdge = false;
+          goingDown = nextDirectionIsDown;
+          currentBox = nextBoxNum;
+          runStep();
+        }
+      }, 1000);
+    }
+
+    function runStep() {
+      if (!isRunning || isPausedAtEdge) return;
+
+      highlightBox(currentBox, false);
+      updateStatus();
+
+      // #50 मा पुगेपछि 20 सेकेन्ड रोकिने, Ads refresh गर्ने र 50 -> 1 फर्किने
+      if (goingDown && currentBox === totalBoxes) {
+        pauseAtEdge(false, totalBoxes - 1, true);
+        return;
+      }
+
+      // #1 मा फर्किएपछि 20 सेकेन्ड रोकिने र फेरि 1 -> 50 जाने
+      if (!goingDown && currentBox === 1) {
+        pauseAtEdge(true, 2, false);
+        return;
+      }
+
+      // अर्को बक्समा जाने
+      if (goingDown) {
+        currentBox++;
+      } else {
+        currentBox--;
+      }
+
+      loopTimer = setTimeout(runStep, stepDelayMs);
+    }
+
+    function startSystem() {
+      if (!codeBox.value.trim()) {
+        alert('पहिले Banner Ads Code Paste गर्नुहोस्।');
+        return;
+      }
+
+      stopSystem();
+      isRunning = true;
+      isPausedAtEdge = false;
+      currentBox = 1;
+      goingDown = true;
+      refreshCount = 0;
+
+      refreshAllAds();
+      runStep();
+    }
+
+    function stopSystem() {
+      isRunning = false;
+      isPausedAtEdge = false;
+      clearTimers();
+      document.querySelectorAll('.slot.active, .slot.paused').forEach(el => {
+        el.classList.remove('active', 'paused');
+      });
+    }
+
+    function clearSystem() {
+      stopSystem();
+      codeBox.value = '';
+      currentBox = 1;
+      goingDown = true;
+      refreshCount = 0;
+      buildBoxes();
+      statusBar.innerHTML = 'Box: #1 | Mode: 1 → 50 | Refresh: 0';
+    }
+
+    buildBoxes();
+  </script>
+
+</body>
+</html>
