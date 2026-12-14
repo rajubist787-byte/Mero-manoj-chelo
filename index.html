@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>50 Box Ads - 20s Pause at #50 & #1</title>
+  <title>50 Box Ads - Refresh at #1 Before Going Down</title>
   <style>
     * { box-sizing: border-box; }
     html, body {
@@ -198,13 +198,9 @@
       countdownTimer = null;
     }
 
-    function pauseAtEdge(nextDirectionIsDown, nextBoxNum, shouldRefreshAds) {
+    function pauseAtEdge(nextDirectionIsDown, nextBoxNum, refreshBeforeMoving) {
       isPausedAtEdge = true;
       clearTimers();
-
-      if (shouldRefreshAds) {
-        refreshAllAds();
-      }
 
       highlightBox(currentBox, true);
       let remaining = edgePauseSec;
@@ -223,6 +219,12 @@
           clearInterval(countdownTimer);
           countdownTimer = null;
           isPausedAtEdge = false;
+
+          // 50 देखि 1 पुगेर तल (1 -> 50) जानुअघि Ads refresh गर्ने
+          if (refreshBeforeMoving) {
+            refreshAllAds();
+          }
+
           goingDown = nextDirectionIsDown;
           currentBox = nextBoxNum;
           runStep();
@@ -236,15 +238,15 @@
       highlightBox(currentBox, false);
       updateStatus();
 
-      // #50 मा पुगेपछि 20 सेकेन्ड रोकिने, Ads refresh गर्ने र 50 -> 1 फर्किने
+      // #50 मा पुगेपछि 20 सेकेन्ड रोकिने र 50 -> 1 फर्किने
       if (goingDown && currentBox === totalBoxes) {
-        pauseAtEdge(false, totalBoxes - 1, true);
+        pauseAtEdge(false, totalBoxes - 1, false);
         return;
       }
 
-      // #1 मा फर्किएपछि 20 सेकेन्ड रोकिने र फेरि 1 -> 50 जाने
+      // 50 देखि #1 मा पुगेपछि 20 सेकेन्ड रोकिने, Ads refresh गर्ने र 1 -> 50 तल जाने
       if (!goingDown && currentBox === 1) {
-        pauseAtEdge(true, 2, false);
+        pauseAtEdge(true, 2, true);
         return;
       }
 
