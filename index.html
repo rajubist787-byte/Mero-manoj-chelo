@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dual 5-Box Ads System</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Dual 5-Box Ads Launcher (Auto Clean)</title>
 <style>
 body {
   margin: 0;
@@ -31,6 +34,7 @@ button {
 }
 .btn-a { background: #e91e35; }
 .btn-b { background: #2563eb; }
+.btn-clean { background: #0f766e; }
 .btn-stop { background: #334155; }
 .section {
   max-width: 1320px;
@@ -66,6 +70,11 @@ button {
   background: #162238;
   font-size: 12px;
 }
+.frame-wrap {
+  width: 100%;
+  height: 100%;
+  background: #0b111d;
+}
 .ad-card iframe {
   width: 100%;
   height: 100%;
@@ -80,11 +89,12 @@ button {
 </head>
 <body>
 
-<h2>Dual 5-Box Ads Launcher</h2>
+<h2>Dual 5-Box Ads Launcher (Auto Cache Reset)</h2>
 
 <div class="top-controls">
-  <button class="btn-a" onclick="startGroup('A')">START ADS 1 (5 Box)</button>
-  <button class="btn-b" onclick="startGroup('B')">START ADS 2 (5 Box)</button>
+  <button class="btn-a" onclick="startGroup('A')">START ADS 1 (AsiaFilm - 5 Box)</button>
+  <button class="btn-b" onclick="startGroup('B')">START ADS 2 (Auctionr - 5 Box)</button>
+  <button class="btn-clean" onclick="clearAppStorage()">CLEAR STORAGE NOW</button>
   <button class="btn-stop" onclick="stopGroup('A')">STOP 1</button>
   <button class="btn-stop" onclick="stopGroup('B')">STOP 2</button>
 </div>
@@ -92,15 +102,15 @@ button {
 <div class="section">
   <div class="section-head">
     <strong>Group A — AsiaFilm (Boxes 1–5)</strong>
-    <span class="status" id="status-A">Idle — 60s refresh</span>
+    <span class="status" id="status-A">Idle — 120s auto-clean & refresh</span>
   </div>
   <div class="grid-5" id="grid-A"></div>
 </div>
 
 <div class="section">
   <div class="section-head">
-    <strong>Group B — Second Ads Link (Boxes 6–10)</strong>
-    <span class="status" id="status-B">Idle — 60s refresh</span>
+    <strong>Group B — Auctionr (Boxes 6–10)</strong>
+    <span class="status" id="status-B">Idle — 120s auto-clean & refresh</span>
   </div>
   <div class="grid-5" id="grid-B"></div>
 </div>
@@ -112,16 +122,27 @@ const linksA = [
 
 const linksB = [
   "https://auctionr.org/4/bd75753358c67cbcd01d59ca5eea6bdb"
-  // यहाँ दोस्रो ads को URL बदल्न वा थप्न सक्नुहुन्छ
 ];
 
-const REFRESH_SECONDS = 60;
+const REFRESH_SECONDS = 120; // 2 मिनेट
 const BOXES_PER_GROUP = 5;
 
 const state = {
-  A: { links: linksA, offset: 0, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
-  B: { links: linksB, offset: 0, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null }
+  A: { links: linksA, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
+  B: { links: linksB, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null }
 };
+
+async function clearAppStorage() {
+  try { localStorage.clear(); } catch (e) {}
+  try { sessionStorage.clear(); } catch (e) {}
+
+  if ("caches" in window) {
+    try {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    } catch (e) {}
+  }
+}
 
 function buildGrids() {
   ["A", "B"].forEach((group, gIdx) => {
@@ -136,31 +157,34 @@ function buildGrids() {
           <span>Box #${boxNum}</span>
           <span id="meta-${group}-${i}">Ready</span>
         </div>
-        <iframe id="frame-${group}-${i}" src="about:blank" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
+        <div class="frame-wrap" id="wrap-${group}-${i}"></div>
       `;
       grid.appendChild(card);
     }
   });
 }
 
-function clearAndLoadGroup(group) {
+async function clearAndLoadGroup(group) {
   const s = state[group];
   s.cycle += 1;
+  await clearAppStorage();
 
   for (let i = 0; i < BOXES_PER_GROUP; i++) {
-    const frame = document.getElementById(`frame-${group}-${i}`);
+    const wrap = document.getElementById(`wrap-${group}-${i}`);
     const meta = document.getElementById(`meta-${group}-${i}`);
     const baseUrl = s.links[(s.cycle - 1 + i) % s.links.length];
     const sep = baseUrl.includes("?") ? "&" : "?";
-    const freshUrl = `${baseUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${i}`;
+    const freshUrl = `${baseUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${i}`;
 
-    // पहिले खाली गरेर पुरानो frame state हटाउने प्रयास, अनि नयाँ URL लोड
-    frame.src = "about:blank";
-    setTimeout(() => {
-      if (!s.running) return;
-      frame.src = freshUrl;
-      meta.innerText = `Cycle ${s.cycle}`;
-    }, 150);
+    // पुरानो iframe पूर्ण हटाएर नयाँ iframe बनाउने
+    wrap.innerHTML = "";
+    const iframe = document.createElement("iframe");
+    iframe.loading = "eager";
+    iframe.referrerPolicy = "no-referrer-when-downgrade";
+    iframe.src = freshUrl;
+    wrap.appendChild(iframe);
+
+    meta.innerText = `Clean #${s.cycle}`;
   }
 }
 
@@ -202,7 +226,7 @@ function stopGroup(group) {
 function updateStatus(group) {
   const s = state[group];
   document.getElementById(`status-${group}`).innerText =
-    `Running — Cycle ${s.cycle}, अर्को refresh ${s.remaining}s मा`;
+    `Running + Auto-Clean — Cycle ${s.cycle}, अर्को refresh ${s.remaining}s मा`;
 }
 
 buildGrids();
