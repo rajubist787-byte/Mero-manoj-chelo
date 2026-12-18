@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Dual 5-Box Ads Launcher (Auto Clean)</title>
+<title>50 + 50 Small Box Ads Launcher</title>
 <style>
 body {
   margin: 0;
@@ -14,21 +14,21 @@ body {
   color: #fff;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 24px 12px;
+  padding: 16px 8px;
 }
 .top-controls {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   justify-content: center;
   flex-wrap: wrap;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 button {
   border: 0;
   color: #fff;
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-size: 14px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  font-size: 13px;
   font-weight: bold;
   cursor: pointer;
 }
@@ -36,39 +36,55 @@ button {
 .btn-b { background: #2563eb; }
 .btn-clean { background: #0f766e; }
 .btn-stop { background: #334155; }
-.section {
-  max-width: 1320px;
-  margin: 0 auto 28px;
+
+/* बीचमा छुट्याउने मुख्य रेखा (Divider) */
+.split-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1440px;
+  margin: 0 auto;
 }
+.group-divider {
+  border: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, #f59e0b, #e91e35, #2563eb, transparent);
+  margin: 10px 0;
+}
+
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 8px;
   padding: 0 4px;
+  font-size: 14px;
 }
-.grid-5 {
+
+/* साना साना बक्सहरूको ग्रिड */
+.grid-50 {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
 }
 .ad-card {
   background: #0b111d;
-  border: 1.5px solid #2b3a55;
-  border-radius: 10px;
+  border: 1px solid #2b3a55;
+  border-radius: 6px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: 280px;
+  height: 120px;
 }
 .ad-head {
   display: flex;
   justify-content: space-between;
-  padding: 6px 10px;
+  padding: 3px 6px;
   background: #162238;
-  font-size: 12px;
+  font-size: 10px;
+  color: #cbd5e1;
 }
 .frame-wrap {
   width: 100%;
@@ -82,37 +98,42 @@ button {
   background: #0b111d;
 }
 .status {
-  font-size: 13px;
+  font-size: 12px;
   color: #cbd5e1;
 }
 </style>
 </head>
 <body>
 
-<h2>Dual 5-Box Ads Launcher (Auto Cache Reset)</h2>
+<h3>50 + 50 Small Box Ads Launcher</h3>
 
 <div class="top-controls">
-  <button class="btn-a" onclick="startGroup('A')">START ADS 1 (AsiaFilm - 5 Box)</button>
-  <button class="btn-b" onclick="startGroup('B')">START ADS 2 (Auctionr - 5 Box)</button>
-  <button class="btn-clean" onclick="clearAppStorage()">CLEAR STORAGE NOW</button>
+  <button class="btn-a" onclick="startGroup('A')">START 1 (AsiaFilm 50)</button>
+  <button class="btn-b" onclick="startGroup('B')">START 2 (Auctionr 50)</button>
+  <button class="btn-clean" onclick="clearAppStorage()">CLEAR STORAGE</button>
   <button class="btn-stop" onclick="stopGroup('A')">STOP 1</button>
   <button class="btn-stop" onclick="stopGroup('B')">STOP 2</button>
 </div>
 
-<div class="section">
-  <div class="section-head">
-    <strong>Group A — AsiaFilm (Boxes 1–5)</strong>
-    <span class="status" id="status-A">Idle — 120s auto-clean & refresh</span>
+<div class="split-container">
+  <div class="section">
+    <div class="section-head">
+      <strong>Group A — AsiaFilm (Boxes 1–50)</strong>
+      <span class="status" id="status-A">Idle — 120s refresh</span>
+    </div>
+    <div class="grid-50" id="grid-A"></div>
   </div>
-  <div class="grid-5" id="grid-A"></div>
-</div>
 
-<div class="section">
-  <div class="section-head">
-    <strong>Group B — Auctionr (Boxes 6–10)</strong>
-    <span class="status" id="status-B">Idle — 120s auto-clean & refresh</span>
+  <!-- बीचको रेखा -->
+  <hr class="group-divider">
+
+  <div class="section">
+    <div class="section-head">
+      <strong>Group B — Auctionr (Boxes 51–100)</strong>
+      <span class="status" id="status-B">Idle — 120s refresh</span>
+    </div>
+    <div class="grid-50" id="grid-B"></div>
   </div>
-  <div class="grid-5" id="grid-B"></div>
 </div>
 
 <script>
@@ -124,8 +145,8 @@ const linksB = [
   "https://auctionr.org/4/bd75753358c67cbcd01d59ca5eea6bdb"
 ];
 
-const REFRESH_SECONDS = 120; // 2 मिनेट
-const BOXES_PER_GROUP = 5;
+const REFRESH_SECONDS = 120;
+const BOXES_PER_GROUP = 50;
 
 const state = {
   A: { links: linksA, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
@@ -135,7 +156,6 @@ const state = {
 async function clearAppStorage() {
   try { localStorage.clear(); } catch (e) {}
   try { sessionStorage.clear(); } catch (e) {}
-
   if ("caches" in window) {
     try {
       const keys = await caches.keys();
@@ -154,7 +174,7 @@ function buildGrids() {
       card.className = "ad-card";
       card.innerHTML = `
         <div class="ad-head">
-          <span>Box #${boxNum}</span>
+          <span>#${boxNum}</span>
           <span id="meta-${group}-${i}">Ready</span>
         </div>
         <div class="frame-wrap" id="wrap-${group}-${i}"></div>
@@ -174,9 +194,8 @@ async function clearAndLoadGroup(group) {
     const meta = document.getElementById(`meta-${group}-${i}`);
     const baseUrl = s.links[(s.cycle - 1 + i) % s.links.length];
     const sep = baseUrl.includes("?") ? "&" : "?";
-    const freshUrl = `${baseUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${i}`;
+    const freshUrl = `${baseUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${i}`;
 
-    // पुरानो iframe पूर्ण हटाएर नयाँ iframe बनाउने
     wrap.innerHTML = "";
     const iframe = document.createElement("iframe");
     iframe.loading = "eager";
@@ -184,7 +203,7 @@ async function clearAndLoadGroup(group) {
     iframe.src = freshUrl;
     wrap.appendChild(iframe);
 
-    meta.innerText = `Clean #${s.cycle}`;
+    meta.innerText = `C${s.cycle}`;
   }
 }
 
@@ -226,7 +245,7 @@ function stopGroup(group) {
 function updateStatus(group) {
   const s = state[group];
   document.getElementById(`status-${group}`).innerText =
-    `Running + Auto-Clean — Cycle ${s.cycle}, अर्को refresh ${s.remaining}s मा`;
+    `Running — Cycle ${s.cycle}, अर्को refresh ${s.remaining}s मा`;
 }
 
 buildGrids();
