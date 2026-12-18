@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>500 Small Box Ads Launcher (4 Groups)</title>
+<title>400 Large Box Adsterra Launcher</title>
 <style>
 body {
   margin: 0;
@@ -14,7 +14,7 @@ body {
   color: #fff;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 16px 8px;
+  padding: 16px 10px;
 }
 .top-controls {
   display: flex;
@@ -26,66 +26,56 @@ body {
 button {
   border: 0;
   color: #fff;
-  padding: 10px 14px;
+  padding: 10px 16px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: bold;
   cursor: pointer;
 }
-.btn-a { background: #e91e35; }
-.btn-b { background: #2563eb; }
-.btn-c { background: #9333ea; }
-.btn-d { background: #ea580c; }
+.btn-start { background: #e91e35; }
 .btn-clean { background: #0f766e; }
 .btn-stop { background: #334155; }
 
-/* बीचमा छुट्याउने मुख्य रेखा (Divider) */
-.split-container {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.section {
   max-width: 1440px;
   margin: 0 auto;
 }
-.group-divider {
-  border: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, #f59e0b, #e91e35, #2563eb, transparent);
-  margin: 10px 0;
-}
-
 .section-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
   padding: 0 4px;
   font-size: 14px;
 }
+.status {
+  font-size: 12px;
+  color: #cbd5e1;
+}
 
-/* साना साना बक्सहरूको ग्रिड */
-.grid-boxes {
+/* ठूला बक्सहरूको ग्रिड (400 Boxes) */
+.grid-400 {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
 }
 .ad-card {
   background: #0b111d;
   border: 1px solid #2b3a55;
-  border-radius: 6px;
+  border-radius: 8px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: 120px;
+  height: 240px;
 }
 .ad-head {
   display: flex;
   justify-content: space-between;
-  padding: 3px 6px;
+  padding: 5px 8px;
   background: #162238;
-  font-size: 10px;
+  font-size: 11px;
   color: #cbd5e1;
 }
 .frame-wrap {
@@ -99,95 +89,38 @@ button {
   border: 0;
   background: #0b111d;
 }
-.status {
-  font-size: 12px;
-  color: #cbd5e1;
-}
 </style>
 </head>
 <body>
 
-<h3>500 Small Box Ads Launcher (4 × 125)</h3>
+<h3>400 Large Box Adsterra Launcher</h3>
 
 <div class="top-controls">
-  <button class="btn-a" onclick="startGroup('A')">START 1 (AsiaFilm 1–125)</button>
-  <button class="btn-b" onclick="startGroup('B')">START 2 (Auctionr 126–250)</button>
-  <button class="btn-c" onclick="startGroup('C')">START 3 (AsiaFilm 251–375)</button>
-  <button class="btn-d" onclick="startGroup('D')">START 4 (AsiaFilm 376–500)</button>
+  <button class="btn-start" onclick="startBoxes()">START (400 Boxes)</button>
   <button class="btn-clean" onclick="clearAppStorage()">CLEAR STORAGE</button>
-  <button class="btn-stop" onclick="stopGroup('A')">STOP 1</button>
-  <button class="btn-stop" onclick="stopGroup('B')">STOP 2</button>
-  <button class="btn-stop" onclick="stopGroup('C')">STOP 3</button>
-  <button class="btn-stop" onclick="stopGroup('D')">STOP 4</button>
+  <button class="btn-stop" onclick="stopBoxes()">STOP</button>
 </div>
 
-<div class="split-container">
-  <div class="section">
-    <div class="section-head">
-      <strong>Group A — AsiaFilm (Boxes 1–125)</strong>
-      <span class="status" id="status-A">Idle — 120s refresh</span>
-    </div>
-    <div class="grid-boxes" id="grid-A"></div>
+<div class="section">
+  <div class="section-head">
+    <strong>Adsterra Single Link — Boxes 1–400</strong>
+    <span class="status" id="status">Idle — 120s refresh</span>
   </div>
-
-  <hr class="group-divider">
-
-  <div class="section">
-    <div class="section-head">
-      <strong>Group B — Auctionr (Boxes 126–250)</strong>
-      <span class="status" id="status-B">Idle — 120s refresh</span>
-    </div>
-    <div class="grid-boxes" id="grid-B"></div>
-  </div>
-
-  <hr class="group-divider">
-
-  <div class="section">
-    <div class="section-head">
-      <strong>Group C — AsiaFilm #2 (Boxes 251–375)</strong>
-      <span class="status" id="status-C">Idle — 120s refresh</span>
-    </div>
-    <div class="grid-boxes" id="grid-C"></div>
-  </div>
-
-  <hr class="group-divider">
-
-  <div class="section">
-    <div class="section-head">
-      <strong>Group D — AsiaFilm #3 (Boxes 376–500)</strong>
-      <span class="status" id="status-D">Idle — 120s refresh</span>
-    </div>
-    <div class="grid-boxes" id="grid-D"></div>
-  </div>
+  <div class="grid-400" id="grid-400"></div>
 </div>
 
 <script>
-const linksA = [
-  "https://asiafilm.org/4/3631505c45e61355059207ef9bf4cb87"
-];
+// यहाँ आफ्नो एउटा मात्र Adsterra Direct Link राख्नुहोस्
+const ADSTERRA_LINK = "https://asiafilm.org/4/3631505c45e61355059207ef9bf4cb87";
 
-const linksB = [
-  "https://auctionr.org/4/bd75753358c67cbcd01d59ca5eea6bdb"
-];
-
-const linksC = [
-  "https://asiafilm.org/4/4f8de0a1ca7bf07f3fc021853b87a12d"
-];
-
-const linksD = [
-  "https://asiafilm.org/4/87b6f72b4b50fb2c657b0275de96c3fd"
-];
-
+const TOTAL_BOXES = 400;
 const REFRESH_SECONDS = 120;
-const BOXES_PER_GROUP = 125;
-const GROUPS = ["A", "B", "C", "D"];
 
-const state = {
-  A: { links: linksA, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
-  B: { links: linksB, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
-  C: { links: linksC, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
-  D: { links: linksD, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null }
-};
+let cycle = 0;
+let remaining = REFRESH_SECONDS;
+let running = false;
+let timer = null;
+let tick = null;
 
 async function clearAppStorage() {
   try { localStorage.clear(); } catch (e) {}
@@ -200,37 +133,32 @@ async function clearAppStorage() {
   }
 }
 
-function buildGrids() {
-  GROUPS.forEach((group, gIdx) => {
-    const grid = document.getElementById(`grid-${group}`);
-    grid.innerHTML = "";
-    for (let i = 0; i < BOXES_PER_GROUP; i++) {
-      const boxNum = gIdx * BOXES_PER_GROUP + i + 1;
-      const card = document.createElement("div");
-      card.className = "ad-card";
-      card.innerHTML = `
-        <div class="ad-head">
-          <span>#${boxNum}</span>
-          <span id="meta-${group}-${i}">Ready</span>
-        </div>
-        <div class="frame-wrap" id="wrap-${group}-${i}"></div>
-      `;
-      grid.appendChild(card);
-    }
-  });
+function buildGrid() {
+  const grid = document.getElementById("grid-400");
+  grid.innerHTML = "";
+  for (let i = 0; i < TOTAL_BOXES; i++) {
+    const card = document.createElement("div");
+    card.className = "ad-card";
+    card.innerHTML = `
+      <div class="ad-head">
+        <span>#${i + 1}</span>
+        <span id="meta-${i}">Ready</span>
+      </div>
+      <div class="frame-wrap" id="wrap-${i}"></div>
+    `;
+    grid.appendChild(card);
+  }
 }
 
-async function clearAndLoadGroup(group) {
-  const s = state[group];
-  s.cycle += 1;
+async function clearAndLoadBoxes() {
+  cycle += 1;
   await clearAppStorage();
 
-  for (let i = 0; i < BOXES_PER_GROUP; i++) {
-    const wrap = document.getElementById(`wrap-${group}-${i}`);
-    const meta = document.getElementById(`meta-${group}-${i}`);
-    const baseUrl = s.links[(s.cycle - 1 + i) % s.links.length];
-    const sep = baseUrl.includes("?") ? "&" : "?";
-    const freshUrl = `${baseUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${i}`;
+  for (let i = 0; i < TOTAL_BOXES; i++) {
+    const wrap = document.getElementById(`wrap-${i}`);
+    const meta = document.getElementById(`meta-${i}`);
+    const sep = ADSTERRA_LINK.includes("?") ? "&" : "?";
+    const freshUrl = `${ADSTERRA_LINK}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${i}`;
 
     wrap.innerHTML = "";
     const iframe = document.createElement("iframe");
@@ -239,52 +167,47 @@ async function clearAndLoadGroup(group) {
     iframe.src = freshUrl;
     wrap.appendChild(iframe);
 
-    meta.innerText = `C${s.cycle}`;
+    meta.innerText = `C${cycle}`;
   }
 }
 
-function startGroup(group) {
-  stopGroup(group);
-  const s = state[group];
-  s.running = true;
-  s.cycle = 0;
-  s.remaining = REFRESH_SECONDS;
+function startBoxes() {
+  stopBoxes();
+  running = true;
+  cycle = 0;
+  remaining = REFRESH_SECONDS;
 
-  clearAndLoadGroup(group);
-  updateStatus(group);
+  clearAndLoadBoxes();
+  updateStatus();
 
-  s.tick = setInterval(() => {
-    if (!s.running) return;
-    s.remaining -= 1;
-    if (s.remaining <= 0) {
-      s.remaining = REFRESH_SECONDS;
-    }
-    updateStatus(group);
+  tick = setInterval(() => {
+    if (!running) return;
+    remaining -= 1;
+    if (remaining <= 0) remaining = REFRESH_SECONDS;
+    updateStatus();
   }, 1000);
 
-  s.timer = setInterval(() => {
-    if (!s.running) return;
-    s.remaining = REFRESH_SECONDS;
-    clearAndLoadGroup(group);
-    updateStatus(group);
+  timer = setInterval(() => {
+    if (!running) return;
+    remaining = REFRESH_SECONDS;
+    clearAndLoadBoxes();
+    updateStatus();
   }, REFRESH_SECONDS * 1000);
 }
 
-function stopGroup(group) {
-  const s = state[group];
-  s.running = false;
-  clearInterval(s.timer);
-  clearInterval(s.tick);
-  document.getElementById(`status-${group}`).innerText = `Stopped (Group ${group})`;
+function stopBoxes() {
+  running = false;
+  clearInterval(timer);
+  clearInterval(tick);
+  document.getElementById("status").innerText = "Stopped";
 }
 
-function updateStatus(group) {
-  const s = state[group];
-  document.getElementById(`status-${group}`).innerText =
-    `Running — Cycle ${s.cycle}, अर्को refresh ${s.remaining}s मा`;
+function updateStatus() {
+  document.getElementById("status").innerText =
+    `Running — Cycle ${cycle}, अर्को refresh ${remaining}s मा`;
 }
 
-buildGrids();
+buildGrid();
 </script>
 
 </body>
