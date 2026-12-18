@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>400 Large Box Adsterra Launcher</title>
+<title>Dynamic +50 Ads Box Launcher</title>
 <style>
 body {
   margin: 0;
@@ -33,8 +33,10 @@ button {
   cursor: pointer;
 }
 .btn-start { background: #e91e35; }
+.btn-add { background: #2563eb; }
 .btn-clean { background: #0f766e; }
 .btn-stop { background: #334155; }
+.btn-reset { background: #7c2d12; }
 
 .section {
   max-width: 1440px;
@@ -55,8 +57,8 @@ button {
   color: #cbd5e1;
 }
 
-/* ठूला बक्सहरूको ग्रिड (400 Boxes) */
-.grid-400 {
+/* ठूला बक्सहरूको ग्रिड */
+.grid-boxes {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
   gap: 10px;
@@ -93,29 +95,33 @@ button {
 </head>
 <body>
 
-<h3>400 Large Box Adsterra Launcher</h3>
+<h3>Dynamic +50 Ads Box Launcher</h3>
 
 <div class="top-controls">
-  <button class="btn-start" onclick="startBoxes()">START (400 Boxes)</button>
+  <button class="btn-start" onclick="startBoxes()">START</button>
+  <button class="btn-add" onclick="addMoreBoxes(50)">+50 BOXES</button>
   <button class="btn-clean" onclick="clearAppStorage()">CLEAR STORAGE</button>
   <button class="btn-stop" onclick="stopBoxes()">STOP</button>
+  <button class="btn-reset" onclick="resetTo50()">RESET (50)</button>
 </div>
 
 <div class="section">
   <div class="section-head">
-    <strong>Adsterra Single Link — Boxes 1–400</strong>
+    <strong id="box-title">Adsterra Boxes: 50</strong>
     <span class="status" id="status">Idle — 120s refresh</span>
   </div>
-  <div class="grid-400" id="grid-400"></div>
+  <div class="grid-boxes" id="grid-boxes"></div>
 </div>
 
 <script>
-// यहाँ आफ्नो एउटा मात्र Adsterra Direct Link राख्नुहोस्
+// यहाँ आफ्नो Adsterra Direct Link राख्नुहोस्
 const ADSTERRA_LINK = "https://asiafilm.org/4/3631505c45e61355059207ef9bf4cb87";
 
-const TOTAL_BOXES = 400;
+const INITIAL_BOXES = 50;
+const STEP_BOXES = 50;
 const REFRESH_SECONDS = 120;
 
+let totalBoxes = 0;
 let cycle = 0;
 let remaining = REFRESH_SECONDS;
 let running = false;
@@ -133,51 +139,80 @@ async function clearAppStorage() {
   }
 }
 
-function buildGrid() {
-  const grid = document.getElementById("grid-400");
-  grid.innerHTML = "";
-  for (let i = 0; i < TOTAL_BOXES; i++) {
-    const card = document.createElement("div");
-    card.className = "ad-card";
-    card.innerHTML = `
-      <div class="ad-head">
-        <span>#${i + 1}</span>
-        <span id="meta-${i}">Ready</span>
-      </div>
-      <div class="frame-wrap" id="wrap-${i}"></div>
-    `;
-    grid.appendChild(card);
+function createBoxElement(index) {
+  const card = document.createElement("div");
+  card.className = "ad-card";
+  card.innerHTML = `
+    <div class="ad-head">
+      <span>#${index + 1}</span>
+      <span id="meta-${index}">Ready</span>
+    </div>
+    <div class="frame-wrap" id="wrap-${index}"></div>
+  `;
+  return card;
+}
+
+function loadSingleBox(index, currentCycle) {
+  const wrap = document.getElementById(`wrap-${index}`);
+  const meta = document.getElementById(`meta-${index}`);
+  if (!wrap || !meta) return;
+
+  const sep = ADSTERRA_LINK.includes("?") ? "&" : "?";
+  const freshUrl = `${ADSTERRA_LINK}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${index}`;
+
+  wrap.innerHTML = "";
+  const iframe = document.createElement("iframe");
+  iframe.loading = "eager";
+  iframe.referrerPolicy = "no-referrer-when-downgrade";
+  iframe.src = freshUrl;
+  wrap.appendChild(iframe);
+
+  meta.innerText = `C${currentCycle}`;
+}
+
+function updateTitle() {
+  document.getElementById("box-title").innerText = `Adsterra Boxes: ${totalBoxes}`;
+}
+
+function addMoreBoxes(count = STEP_BOXES, autoLoad = true) {
+  const grid = document.getElementById("grid-boxes");
+  const startIdx = totalBoxes;
+  const endIdx = totalBoxes + count;
+
+  for (let i = startIdx; i < endIdx; i++) {
+    grid.appendChild(createBoxElement(i));
+  }
+
+  totalBoxes = endIdx;
+  updateTitle();
+
+  if (autoLoad) {
+    const loadCycle = cycle > 0 ? cycle : 1;
+    for (let i = startIdx; i < endIdx; i++) {
+      loadSingleBox(i, loadCycle);
+    }
   }
 }
 
-async function clearAndLoadBoxes() {
+async function clearAndLoadAllBoxes() {
   cycle += 1;
   await clearAppStorage();
-
-  for (let i = 0; i < TOTAL_BOXES; i++) {
-    const wrap = document.getElementById(`wrap-${i}`);
-    const meta = document.getElementById(`meta-${i}`);
-    const sep = ADSTERRA_LINK.includes("?") ? "&" : "?";
-    const freshUrl = `${ADSTERRA_LINK}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${i}`;
-
-    wrap.innerHTML = "";
-    const iframe = document.createElement("iframe");
-    iframe.loading = "eager";
-    iframe.referrerPolicy = "no-referrer-when-downgrade";
-    iframe.src = freshUrl;
-    wrap.appendChild(iframe);
-
-    meta.innerText = `C${cycle}`;
+  for (let i = 0; i < totalBoxes; i++) {
+    loadSingleBox(i, cycle);
   }
 }
 
 function startBoxes() {
   stopBoxes();
+  if (totalBoxes === 0) {
+    addMoreBoxes(INITIAL_BOXES, false);
+  }
+
   running = true;
   cycle = 0;
   remaining = REFRESH_SECONDS;
 
-  clearAndLoadBoxes();
+  clearAndLoadAllBoxes();
   updateStatus();
 
   tick = setInterval(() => {
@@ -190,7 +225,7 @@ function startBoxes() {
   timer = setInterval(() => {
     if (!running) return;
     remaining = REFRESH_SECONDS;
-    clearAndLoadBoxes();
+    clearAndLoadAllBoxes();
     updateStatus();
   }, REFRESH_SECONDS * 1000);
 }
@@ -199,15 +234,26 @@ function stopBoxes() {
   running = false;
   clearInterval(timer);
   clearInterval(tick);
-  document.getElementById("status").innerText = "Stopped";
+  document.getElementById("status").innerText = `Stopped (${totalBoxes} boxes)`;
+}
+
+function resetTo50() {
+  stopBoxes();
+  totalBoxes = 0;
+  cycle = 0;
+  remaining = REFRESH_SECONDS;
+  document.getElementById("grid-boxes").innerHTML = "";
+  addMoreBoxes(INITIAL_BOXES, false);
+  document.getElementById("status").innerText = "Idle — 120s refresh";
 }
 
 function updateStatus() {
   document.getElementById("status").innerText =
-    `Running — Cycle ${cycle}, अर्को refresh ${remaining}s मा`;
+    `Running (${totalBoxes} boxes) — Cycle ${cycle}, अर्को refresh ${remaining}s मा`;
 }
 
-buildGrid();
+// सुरुमा ५० बक्स तयार (START थिचेपछि लोड हुन्छ)
+addMoreBoxes(INITIAL_BOXES, false);
 </script>
 
 </body>
