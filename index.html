@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>12 Box Ads Grid</title>
+<title>Dual 5-Box Ads System</title>
 <style>
 body {
   margin: 0;
@@ -11,39 +11,44 @@ body {
   color: #fff;
   font-family: Arial, sans-serif;
   text-align: center;
-  padding: 25px 12px;
+  padding: 24px 12px;
 }
-.controls {
+.top-controls {
   display: flex;
   gap: 10px;
   justify-content: center;
   flex-wrap: wrap;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 button {
-  background: #e91e35;
-  color: #fff;
   border: 0;
-  padding: 12px 22px;
+  color: #fff;
+  padding: 12px 20px;
   border-radius: 8px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: bold;
   cursor: pointer;
 }
-button.stop {
-  background: #334155;
-}
-#status {
-  margin: 8px 0 18px;
-  font-size: 14px;
-  color: #cbd5e1;
-}
-.grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 14px;
+.btn-a { background: #e91e35; }
+.btn-b { background: #2563eb; }
+.btn-stop { background: #334155; }
+.section {
   max-width: 1320px;
-  margin: 0 auto;
+  margin: 0 auto 28px;
+}
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 0 4px;
+}
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
 }
 .ad-card {
   background: #0b111d;
@@ -52,12 +57,11 @@ button.stop {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  height: 300px;
+  height: 280px;
 }
 .ad-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
   padding: 6px 10px;
   background: #162238;
   font-size: 12px;
@@ -68,98 +72,140 @@ button.stop {
   border: 0;
   background: #0b111d;
 }
+.status {
+  font-size: 13px;
+  color: #cbd5e1;
+}
 </style>
 </head>
 <body>
 
-<h2>12 Box Advertisement System</h2>
-<p id="status">Ready — हरेक १ मिनेट (60s) मा auto-refresh हुन्छ</p>
+<h2>Dual 5-Box Ads Launcher</h2>
 
-<div class="controls">
-  <button onclick="startAllAds()">START 12 ADS</button>
-  <button class="stop" onclick="stopAllAds()">STOP</button>
+<div class="top-controls">
+  <button class="btn-a" onclick="startGroup('A')">START ADS 1 (5 Box)</button>
+  <button class="btn-b" onclick="startGroup('B')">START ADS 2 (5 Box)</button>
+  <button class="btn-stop" onclick="stopGroup('A')">STOP 1</button>
+  <button class="btn-stop" onclick="stopGroup('B')">STOP 2</button>
 </div>
 
-<div class="grid" id="adGrid"></div>
+<div class="section">
+  <div class="section-head">
+    <strong>Group A — AsiaFilm (Boxes 1–5)</strong>
+    <span class="status" id="status-A">Idle — 60s refresh</span>
+  </div>
+  <div class="grid-5" id="grid-A"></div>
+</div>
+
+<div class="section">
+  <div class="section-head">
+    <strong>Group B — Second Ads Link (Boxes 6–10)</strong>
+    <span class="status" id="status-B">Idle — 60s refresh</span>
+  </div>
+  <div class="grid-5" id="grid-B"></div>
+</div>
 
 <script>
-const adLinks = [
+const linksA = [
+  "https://asiafilm.org/4/3631505c45e61355059207ef9bf4cb87"
+];
+
+const linksB = [
   "https://auctionr.org/4/bd75753358c67cbcd01d59ca5eea6bdb"
-  // चाहानुभए अरू URL पनि यहाँ कमा (,) दिएर थप्न सक्नुहुन्छ
+  // यहाँ दोस्रो ads को URL बदल्न वा थप्न सक्नुहुन्छ
 ];
 
 const REFRESH_SECONDS = 60;
-const BOX_COUNT = 12;
+const BOXES_PER_GROUP = 5;
 
-let cycleTimer = null;
-let countdownTimer = null;
-let remaining = REFRESH_SECONDS;
-let isRunning = false;
+const state = {
+  A: { links: linksA, offset: 0, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null },
+  B: { links: linksB, offset: 0, cycle: 0, remaining: REFRESH_SECONDS, running: false, timer: null, tick: null }
+};
 
-const grid = document.getElementById("adGrid");
-const statusEl = document.getElementById("status");
+function buildGrids() {
+  ["A", "B"].forEach((group, gIdx) => {
+    const grid = document.getElementById(`grid-${group}`);
+    grid.innerHTML = "";
+    for (let i = 0; i < BOXES_PER_GROUP; i++) {
+      const boxNum = gIdx * BOXES_PER_GROUP + i + 1;
+      const card = document.createElement("div");
+      card.className = "ad-card";
+      card.innerHTML = `
+        <div class="ad-head">
+          <span>Box #${boxNum}</span>
+          <span id="meta-${group}-${i}">Ready</span>
+        </div>
+        <iframe id="frame-${group}-${i}" src="about:blank" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
+      `;
+      grid.appendChild(card);
+    }
+  });
+}
 
-function buildBoxes() {
-  grid.innerHTML = "";
-  for (let i = 0; i < BOX_COUNT; i++) {
-    const card = document.createElement("div");
-    card.className = "ad-card";
-    card.innerHTML = `
-      <div class="ad-head">
-        <span>Box #${i + 1}</span>
-        <span id="meta-${i}">Idle</span>
-      </div>
-      <iframe id="frame-${i}" src="" loading="eager" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    `;
-    grid.appendChild(card);
+function clearAndLoadGroup(group) {
+  const s = state[group];
+  s.cycle += 1;
+
+  for (let i = 0; i < BOXES_PER_GROUP; i++) {
+    const frame = document.getElementById(`frame-${group}-${i}`);
+    const meta = document.getElementById(`meta-${group}-${i}`);
+    const baseUrl = s.links[(s.cycle - 1 + i) % s.links.length];
+    const sep = baseUrl.includes("?") ? "&" : "?";
+    const freshUrl = `${baseUrl}${sep}_cb=${Date.now()}_${Math.random().toString(36).slice(2, 7)}_${i}`;
+
+    // पहिले खाली गरेर पुरानो frame state हटाउने प्रयास, अनि नयाँ URL लोड
+    frame.src = "about:blank";
+    setTimeout(() => {
+      if (!s.running) return;
+      frame.src = freshUrl;
+      meta.innerText = `Cycle ${s.cycle}`;
+    }, 150);
   }
 }
 
-function loadCycle(cycleIndex) {
-  for (let i = 0; i < BOX_COUNT; i++) {
-    const link = adLinks[(cycleIndex + i) % adLinks.length];
-    const frame = document.getElementById(`frame-${i}`);
-    const meta = document.getElementById(`meta-${i}`);
+function startGroup(group) {
+  stopGroup(group);
+  const s = state[group];
+  s.running = true;
+  s.cycle = 0;
+  s.remaining = REFRESH_SECONDS;
 
-    // Cache-busting parameter थपेर हरेक मिनेट नयाँ लोड प्रयास
-    const sep = link.includes("?") ? "&" : "?";
-    frame.src = `${link}${sep}_r=${Date.now()}_${i}`;
-    meta.innerText = `Cycle ${cycleIndex + 1}`;
-  }
-}
+  clearAndLoadGroup(group);
+  updateStatus(group);
 
-function startAllAds() {
-  stopAllAds();
-  isRunning = true;
-  let cycleIndex = 0;
-  remaining = REFRESH_SECONDS;
-
-  loadCycle(cycleIndex);
-  statusEl.innerText = `Running... अर्को refresh ${remaining}s मा`;
-
-  countdownTimer = setInterval(() => {
-    if (!isRunning) return;
-    remaining--;
-    if (remaining < 0) remaining = REFRESH_SECONDS;
-    statusEl.innerText = `Running (Cycle ${cycleIndex + 1}) — अर्को refresh ${remaining}s मा`;
+  s.tick = setInterval(() => {
+    if (!s.running) return;
+    s.remaining -= 1;
+    if (s.remaining <= 0) {
+      s.remaining = REFRESH_SECONDS;
+    }
+    updateStatus(group);
   }, 1000);
 
-  cycleTimer = setInterval(() => {
-    if (!isRunning) return;
-    cycleIndex++;
-    remaining = REFRESH_SECONDS;
-    loadCycle(cycleIndex);
+  s.timer = setInterval(() => {
+    if (!s.running) return;
+    s.remaining = REFRESH_SECONDS;
+    clearAndLoadGroup(group);
+    updateStatus(group);
   }, REFRESH_SECONDS * 1000);
 }
 
-function stopAllAds() {
-  isRunning = false;
-  clearInterval(cycleTimer);
-  clearInterval(countdownTimer);
-  statusEl.innerText = "Stopped";
+function stopGroup(group) {
+  const s = state[group];
+  s.running = false;
+  clearInterval(s.timer);
+  clearInterval(s.tick);
+  document.getElementById(`status-${group}`).innerText = `Stopped (Group ${group})`;
 }
 
-buildBoxes();
+function updateStatus(group) {
+  const s = state[group];
+  document.getElementById(`status-${group}`).innerText =
+    `Running — Cycle ${s.cycle}, अर्को refresh ${s.remaining}s मा`;
+}
+
+buildGrids();
 </script>
 
 </body>
