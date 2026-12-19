@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>Dynamic +50 Ads Box Launcher</title>
+<title>Dynamic Ads Box Launcher</title>
 <style>
 body {
   margin: 0;
@@ -57,6 +57,11 @@ button {
   color: #cbd5e1;
 }
 
+/* सुरुमा लुकेको सेक्सन */
+.section.hidden {
+  display: none;
+}
+
 /* ठूला बक्सहरूको ग्रिड */
 .grid-boxes {
   display: grid;
@@ -95,19 +100,19 @@ button {
 </head>
 <body>
 
-<h3>Dynamic +50 Ads Box Launcher</h3>
+<h3>Dynamic Ads Box Launcher</h3>
 
 <div class="top-controls">
   <button class="btn-start" onclick="startBoxes()">START</button>
   <button class="btn-add" onclick="addMoreBoxes(50)">+50 BOXES</button>
   <button class="btn-clean" onclick="clearAppStorage()">CLEAR STORAGE</button>
   <button class="btn-stop" onclick="stopBoxes()">STOP</button>
-  <button class="btn-reset" onclick="resetTo50()">RESET (50)</button>
+  <button class="btn-reset" onclick="resetToInitial()">RESET (150)</button>
 </div>
 
-<div class="section">
+<div class="section hidden" id="boxes-section">
   <div class="section-head">
-    <strong id="box-title">Adsterra Boxes: 50</strong>
+    <strong id="box-title">Adsterra Boxes: 0</strong>
     <span class="status" id="status">Idle — 120s refresh</span>
   </div>
   <div class="grid-boxes" id="grid-boxes"></div>
@@ -115,9 +120,9 @@ button {
 
 <script>
 // यहाँ आफ्नो Adsterra Direct Link राख्नुहोस्
-const ADSTERRA_LINK = "https://asiafilm.org/4/3631505c45e61355059207ef9bf4cb87";
+const ADSTERRA_LINK = "https://asiafilm.org/4/0be64dc28da64f289aeadd2406b51621";
 
-const INITIAL_BOXES = 50;
+const INITIAL_BOXES = 150;
 const STEP_BOXES = 50;
 const REFRESH_SECONDS = 120;
 
@@ -137,6 +142,11 @@ async function clearAppStorage() {
       await Promise.all(keys.map(k => caches.delete(k)));
     } catch (e) {}
   }
+}
+
+function setBoxesVisible(visible) {
+  const section = document.getElementById("boxes-section");
+  section.classList.toggle("hidden", !visible);
 }
 
 function createBoxElement(index) {
@@ -186,6 +196,10 @@ function addMoreBoxes(count = STEP_BOXES, autoLoad = true) {
   totalBoxes = endIdx;
   updateTitle();
 
+  if (running) {
+    setBoxesVisible(true);
+  }
+
   if (autoLoad) {
     const loadCycle = cycle > 0 ? cycle : 1;
     for (let i = startIdx; i < endIdx; i++) {
@@ -208,6 +222,7 @@ function startBoxes() {
     addMoreBoxes(INITIAL_BOXES, false);
   }
 
+  setBoxesVisible(true);
   running = true;
   cycle = 0;
   remaining = REFRESH_SECONDS;
@@ -237,13 +252,14 @@ function stopBoxes() {
   document.getElementById("status").innerText = `Stopped (${totalBoxes} boxes)`;
 }
 
-function resetTo50() {
+function resetToInitial() {
   stopBoxes();
   totalBoxes = 0;
   cycle = 0;
   remaining = REFRESH_SECONDS;
   document.getElementById("grid-boxes").innerHTML = "";
-  addMoreBoxes(INITIAL_BOXES, false);
+  updateTitle();
+  setBoxesVisible(false);
   document.getElementById("status").innerText = "Idle — 120s refresh";
 }
 
@@ -252,8 +268,7 @@ function updateStatus() {
     `Running (${totalBoxes} boxes) — Cycle ${cycle}, अर्को refresh ${remaining}s मा`;
 }
 
-// सुरुमा ५० बक्स तयार (START थिचेपछि लोड हुन्छ)
-addMoreBoxes(INITIAL_BOXES, false);
+// सुरुमा बक्स बनाइँदैन र लुकाइन्छ; START थिचेपछि १५० बक्स बनेर देखिन्छन्
 </script>
 
 </body>
